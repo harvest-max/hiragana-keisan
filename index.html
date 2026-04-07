@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ひらがな計算</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      background: linear-gradient(180deg, #fff8e7 0%, #ffeccf 100%);
+      color: #333;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .screen {
+      width: 100%;
+      max-width: 480px;
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+      padding: 28px 20px 30px;
+      text-align: center;
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    /* ★ここから文字サイズUP */
+
+    .title {
+      font-size: 2.8rem; /* ←大きく */
+      font-weight: bold;
+      line-height: 1.4;
+      color: #ff7f50;
+      margin: 10px 0 28px;
+    }
+
+    .subtitle {
+      font-size: 1.3rem; /* ←大きく */
+      margin-bottom: 20px;
+      color: #666;
+    }
+
+    .question {
+      font-size: 2.4rem; /* ←大きく */
+      font-weight: bold;
+      line-height: 1.6;
+      margin: 20px 0 28px;
+      color: #444;
+    }
+
+    button {
+      border: none;
+      border-radius: 16px;
+      padding: 18px 12px;
+      font-size: 1.5rem; /* ←大きく */
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .start-btn {
+      font-size: 1.8rem; /* ←大きく */
+      padding: 20px 12px;
+    }
+
+    .result-text {
+      font-size: 2.8rem; /* ←大きく */
+      font-weight: bold;
+      margin: 10px 0 24px;
+    }
+
+    .formula-hiragana {
+      font-size: 1.6rem; /* ←大きく */
+    }
+
+    .formula-number {
+      font-size: 1.4rem; /* ←大きく */
+    }
+
+    /* ★ここまで */
+
+    .button-area {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 10px;
+    }
+
+    .choice-btn {
+      background: #7ed6df;
+      min-height: 80px;
+    }
+
+    .choice-btn:nth-child(2) { background: #f6e58d; }
+    .choice-btn:nth-child(3) { background: #ffbe76; }
+    .choice-btn:nth-child(4) { background: #badc58; }
+
+    .correct { color: #22a06b; }
+    .incorrect { color: #e74c3c; }
+
+    .formula-box {
+      background: #fff6e9;
+      border-radius: 18px;
+      padding: 18px 14px;
+      margin-bottom: 22px;
+    }
+
+    .result-buttons {
+      display: grid;
+      gap: 12px;
+    }
+
+    .retry-btn { background: #54a0ff; color: #fff; }
+    .title-btn { background: #a29bfe; color: #fff; }
+
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <section id="titleScreen" class="screen active">
+      <h1 class="title">ひらがな計算</h1>
+      <p class="subtitle">ひらがなで けいさん してみよう！</p>
+      <button class="start-btn" onclick="startGame()">スタート</button>
+    </section>
+
+    <section id="quizScreen" class="screen">
+      <h2 class="title">もんだい</h2>
+      <div id="questionText" class="question"></div>
+      <div id="choicesArea" class="button-area"></div>
+    </section>
+
+    <section id="resultScreen" class="screen">
+      <div id="resultText" class="result-text"></div>
+
+      <div class="formula-box">
+        <div id="formulaHiragana" class="formula-hiragana"></div>
+        <div id="formulaNumber" class="formula-number"></div>
+      </div>
+
+      <div class="result-buttons">
+        <button class="retry-btn" onclick="nextQuestion()">もう1問やる</button>
+        <button class="title-btn" onclick="showScreen('titleScreen')">タイトルに戻る</button>
+      </div>
+    </section>
+  </div>
+
+<script>
+const numberToHiragana = {
+  1:"いち",2:"に",3:"さん",4:"よん",5:"ご",
+  6:"ろく",7:"なな",8:"はち",9:"きゅう"
+};
+
+let currentQuestion;
+
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function startGame(){
+  nextQuestion();
+}
+
+function nextQuestion(){
+  currentQuestion=createQuestion();
+  renderQuestion(currentQuestion);
+  showScreen("quizScreen");
+}
+
+function createQuestion(){
+  let a,b,ans,op;
+  while(true){
+    op=Math.random()<0.5?"+":"-";
+    a=rand(); b=rand();
+    ans= op==="+"?a+b:a-b;
+    if(ans>=1 && ans<=9) break;
+  }
+  return {a,b,ans,op,choices:makeChoices(ans)};
+}
+
+function makeChoices(ans){
+  const set=new Set([ans]);
+  while(set.size<4) set.add(rand());
+  return [...set].sort(()=>Math.random()-0.5);
+}
+
+function renderQuestion(q){
+  const opH=q.op==="+"?"たす":"ひく";
+  document.getElementById("questionText").textContent=
+    `${numberToHiragana[q.a]} ${opH} ${numberToHiragana[q.b]} は？`;
+
+  const area=document.getElementById("choicesArea");
+  area.innerHTML="";
+  q.choices.forEach(c=>{
+    const btn=document.createElement("button");
+    btn.className="choice-btn";
+    btn.textContent=numberToHiragana[c];
+    btn.onclick=()=>check(c);
+    area.appendChild(btn);
+  });
+}
+
+function check(sel){
+  showResult(sel===currentQuestion.ans);
+}
+
+function showResult(ok){
+  const q=currentQuestion;
+  const r=document.getElementById("resultText");
+
+  r.textContent= ok?"せいかい！":"ざんねん！";
+  r.className="result-text "+(ok?"correct":"incorrect");
+
+  const opH=q.op==="+"?"たす":"ひく";
+  const opN=q.op==="+"?"+":"-";
+
+  document.getElementById("formulaHiragana").textContent=
+    `${numberToHiragana[q.a]} ${opH} ${numberToHiragana[q.b]} は ${numberToHiragana[q.ans]}`;
+
+  document.getElementById("formulaNumber").textContent=
+    `${q.a} ${opN} ${q.b} = ${q.ans}`;
+
+  showScreen("resultScreen");
+}
+
+function rand(){
+  return Math.floor(Math.random()*9)+1;
+}
+</script>
+</body>
+</html>
